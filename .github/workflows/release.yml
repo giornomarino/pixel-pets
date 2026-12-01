@@ -86,7 +86,7 @@ jobs:
           PIXEL_PETS_VERSION: ${{ steps.version.outputs.value }}
         run: |
           $ver = $env:PIXEL_PETS_VERSION
-          $parts = ($ver -replace '[^0-9.]', '').Split('.') | Where-Object { $_ -ne '' }
+          $parts = @(($ver -replace '[^0-9.]', '').Split('.') | Where-Object { $_ -ne '' })
           while ($parts.Count -lt 4) { $parts += '0' }
           $winVer = ($parts[0..3]) -join '.'
           dotnet build windows/PixelPets.csproj -c Release -p:Version=$ver -p:FileVersion=$winVer -p:AssemblyVersion=$winVer

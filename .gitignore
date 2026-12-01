@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+macos/.build/
+macos/dist/
+*.dmg
+
+# Windows / .NET
+windows/bin/
+windows/obj/
+windows/dist/
+windows/PixelPets.Tests/bin/
+windows/PixelPets.Tests/obj/
+*.user
+*.suo
+
+# Build artifacts
+dist/
+*.log

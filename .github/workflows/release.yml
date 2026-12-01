@@ -1,0 +1,141 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: Build macOS (.dmg)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION="$(tr -d '[:space:]' < shared/version.txt)"
+          fi
+          echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Swift core tests
+        working-directory: macos
+        run: swift test
+
+      - name: Build universal Pixel Pet.app
+        env:
+          PIXEL_PETS_VERSION: ${{ steps.version.outputs.value }}
+        run: ./macos/Scripts/build-app.sh --universal --skip-self-test
+
+      - name: Verify universal Mach-O architectures
+        run: |
+          lipo -info "macos/dist/Pixel Pet.app/Contents/MacOS/PixelPet"
+
+      - name: Package DMG
+        env:
+          PIXEL_PETS_VERSION: ${{ steps.version.outputs.value }}
+        run: ./macos/Scripts/build-dmg.sh universal
+
+      - name: Upload macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixel-pets-macos
+          path: macos/dist/*.dmg
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $ver = $env:GITHUB_REF -replace '^refs/tags/v', ''
+          } else {
+            $ver = (Get-Content -Raw shared/version.txt).Trim()
+          }
+          "value=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Run core unit tests
+        run: dotnet test windows/PixelPets.Tests/PixelPets.Tests.csproj -c Release
+
+      - name: Build standalone Windows .exe
+        shell: pwsh
+        env:
+          PIXEL_PETS_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          $ver = $env:PIXEL_PETS_VERSION
+          dotnet build windows/PixelPets.csproj -c Release -p:Version=$ver -p:FileVersion="$ver.0" -p:AssemblyVersion="$ver.0"
+          $exe = "windows/bin/Release/net48/PixelPets.exe"
+          if (-not (Test-Path $exe)) { throw "Built executable not found: $exe" }
+          New-Item -ItemType Directory -Force -Path windows/dist | Out-Null
+          $outExe = "windows/dist/Pixel-Pets-Windows-$ver.exe"
+          Copy-Item $exe $outExe -Force
+          Get-Item $outExe | Format-List Name, Length
+
+      - name: Run Windows self-test
+        shell: pwsh
+        env:
+          PIXEL_PETS_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          $exe = "windows/dist/Pixel-Pets-Windows-$($env:PIXEL_PETS_VERSION).exe"
+          $proc = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
+          if ($proc.ExitCode -ne 0) {
+            throw "Windows self-test failed with exit code $($proc.ExitCode)"
+          }
+
+      - name: Upload Windows EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixel-pets-windows
+          path: windows/dist/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [macos, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pixel-pets-macos
+          path: release-assets
+
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pixel-pets-windows
+          path: release-assets
+
+      - name: List release assets
+        run: ls -lh release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Pixel Pets ${{ github.ref_name }}
+          generate_release_notes: true
+          files: release-assets/*

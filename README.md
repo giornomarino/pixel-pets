@@ -69,6 +69,6 @@ dotnet build windows/PixelPets.csproj -c Release
 
 ## 发布新版本
 
-1. 更新 `shared/version.txt` 中的版本号（例如 `1.1.0`）。
-2. 提交并推送对应 tag（例如 `git tag v1.1.0 && git push origin v1.1.0`）。
+1. 更新 `shared/version.txt` 中的版本号（沿用原有编号体系，例如 `6723`）。
+2. 提交并推送对应 tag（例如 `git tag v6723 && git push origin v6723`）。
 3. GitHub Actions 会自动运行双端测试、构建 macOS 通用 `.dmg` 与 Windows 独立 `.exe`，并自动创建 GitHub Release 上传安装包。

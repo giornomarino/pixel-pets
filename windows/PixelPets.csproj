@@ -8,9 +8,9 @@
     <ApplicationIcon>Assets\PixelPet.ico</ApplicationIcon>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <Version>6722</Version>
+    <FileVersion>6722.0.0.0</FileVersion>
+    <AssemblyVersion>6722.0.0.0</AssemblyVersion>
     <Product>Pixel Pets</Product>
     <Description>Desktop Pixel Pets for Windows</Description>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>

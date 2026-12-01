@@ -86,7 +86,10 @@ jobs:
           PIXEL_PETS_VERSION: ${{ steps.version.outputs.value }}
         run: |
           $ver = $env:PIXEL_PETS_VERSION
-          dotnet build windows/PixelPets.csproj -c Release -p:Version=$ver -p:FileVersion="$ver.0" -p:AssemblyVersion="$ver.0"
+          $parts = ($ver -replace '[^0-9.]', '').Split('.') | Where-Object { $_ -ne '' }
+          while ($parts.Count -lt 4) { $parts += '0' }
+          $winVer = ($parts[0..3]) -join '.'
+          dotnet build windows/PixelPets.csproj -c Release -p:Version=$ver -p:FileVersion=$winVer -p:AssemblyVersion=$winVer
           $exe = "windows/bin/Release/net48/PixelPets.exe"
           if (-not (Test-Path $exe)) { throw "Built executable not found: $exe" }
           New-Item -ItemType Directory -Force -Path windows/dist | Out-Null

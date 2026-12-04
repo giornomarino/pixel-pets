@@ -8,13 +8,21 @@
 >
 > 今后的双端功能更新、Bug 修复与安装包发布将统一在本仓库维护。
 
-## 下载安装
+## 下载使用
 
-前往 [Releases](https://github.com/giornomarino/pixel-pets/releases) 下载对应平台安装包：
+在 [Releases](../../releases) 下载对应的安装包：
 
-- **macOS（Apple Silicon & Intel 通用版）**：下载 `Pixel-Pets-macOS-<版本>-universal.dmg`，打开后将 `Pixel Pet.app` 拖入「应用程序」文件夹即可。
-  > 首次打开若提示来自未识别开发者，可在「系统设置 → 隐私与安全性」中点击允许打开。
-- **Windows（Win10 / Win11）**：下载 `Pixel-Pets-Windows-<版本>.exe`，双击即可直接运行，无需解压或安装额外运行库。
+| 系统 | 文件 |
+|---|---|
+| Mac（Intel 和 Apple 芯片通用） | `Pixel-Pets-macOS-版本号-universal.dmg` |
+| Windows | `Pixel-Pets-Windows-版本号.exe` |
+
+Mac：打开 `.dmg`，把「Pixel Pet」拖进「应用程序」。应用没有苹果开发者签名，第一次打开会被系统拦截：
+
+- 提示“无法验证开发者”：到「系统设置 → 隐私与安全性」点「仍要打开」
+- 提示“已损坏”：在终端执行 `xattr -dr com.apple.quarantine "/Applications/Pixel Pet.app"`
+
+Windows：双击运行即可（无需安装或额外运行库）；如出现 SmartScreen 提示，点「更多信息 → 仍要运行」。
 
 ## 角色与互动
 
@@ -34,41 +42,3 @@
 - **下边缘休息 / 偷瞄**：拖到屏幕可用区域下边缘松手，宠物会趴在专属睡垫上休息并暂停散步；向上拖离边缘超过 40 像素再拖回，可在闭眼休息和左右偷瞄之间切换；沿边缘横向拖动不会切换，拖回桌面中央恢复正常状态。
 - **边缘换宠 / 滚回中央**：将宠物拖向屏幕左、右、上边缘，眼睛完全移出屏幕后松手会触发魔法特效切换下一只宠物；仅部分移出边缘则会自动滚回屏幕中央。
 - **菜单控制**：右键点击宠物，或点击 macOS 菜单栏爪印图标 / Windows 系统托盘图标，可开关散步、保持置顶、切换宠物、调整透明度、回到右下角、开启「每小时出现 30 秒」模式或退出。
-
-## 仓库结构
-
-```text
-pixel-pets/
-├── shared/
-│   ├── sprites.json        # 双端共享的像素角色、调色板与睡垫配色数据
-│   └── version.txt         # 统一版本号
-├── macos/                  # 原生 Swift / AppKit 应用与 DMG 打包脚本
-├── windows/                # 原生 C# / WinForms 应用与单元测试（单文件独立 .exe）
-└── .github/workflows/      # GitHub Actions 双端自动测试、编译与 Release 发布
-```
-
-## 本地构建
-
-### macOS（要求 macOS 12+ 与 Xcode 命令行工具）
-
-```bash
-./macos/Scripts/build-app.sh --universal
-./macos/Scripts/build-dmg.sh universal
-```
-
-产物位于 `macos/dist/Pixel Pet.app` 与 `macos/dist/Pixel-Pets-macOS-<版本>-universal.dmg`。
-
-### Windows（要求 .NET SDK 8+ 与 .NET Framework 4.8 Targeting Pack）
-
-```powershell
-dotnet test windows/PixelPets.Tests/PixelPets.Tests.csproj -c Release
-dotnet build windows/PixelPets.csproj -c Release
-```
-
-产物位于 `windows/bin/Release/net48/PixelPets.exe`。
-
-## 发布新版本
-
-1. 更新 `shared/version.txt` 中的版本号（沿用原有编号体系，例如 `6723`）。
-2. 提交并推送对应 tag（例如 `git tag v6723 && git push origin v6723`）。
-3. GitHub Actions 会自动运行双端测试、构建 macOS 通用 `.dmg` 与 Windows 独立 `.exe`，并自动创建 GitHub Release 上传安装包。
